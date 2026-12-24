@@ -1,0 +1,21 @@
+# s3helper: unprivileged sshd, key only, ONE forced command, nothing else
+Port 2222
+HostKey /state/ssh_host_ed25519_key
+PidFile none
+AuthorizedKeysFile /config/authorized_keys
+StrictModes no
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowUsers s3h
+ForceCommand /usr/local/bin/python3 /app/s3helper.py
+DisableForwarding yes
+PermitTTY no
+PermitUserEnvironment no
+PermitUserRC no
+MaxSessions 2
+MaxAuthTries 3
+ClientAliveInterval 30
+LogLevel VERBOSE
+UsePAM no

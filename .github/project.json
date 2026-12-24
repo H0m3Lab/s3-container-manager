@@ -1,0 +1,14 @@
+{
+  "name": "S3 Container Manager",
+  "slug": "s3-container-manager",
+  "tagline": "Private S3 backup storage with locked uploads on an Unraid server or a WD PR4100.",
+  "description": "A small web page to manage S3 backup storage at home: buckets with Object Lock, application keys shown once, health and a regular lock check. The page can only ask; a small helper on the storage side checks and decides. Runs Versity S3 Gateway on Unraid (ZFS) or on a WD My Cloud PR4100.",
+  "status": "early",
+  "features": ["Uploads locked against deletion", "One key per app and bucket, shown once", "Regular check that every version has its lock", "No Docker access or admin login in the web page", "Hard size limit"],
+  "stack": ["Python", "Shell", "Docker", "Versity S3 Gateway", "ZFS"],
+  "repository": "https://github.com/H0m3Lab/s3-container-manager",
+  "documentation": "https://github.com/H0m3Lab/s3-container-manager#readme",
+  "changelog": "https://github.com/H0m3Lab/s3-container-manager/blob/main/CHANGELOG.md",
+  "license": "MIT",
+  "screenshots": []
+}

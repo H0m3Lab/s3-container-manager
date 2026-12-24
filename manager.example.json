@@ -1,0 +1,10 @@
+{
+  "bind": "0.0.0.0",
+  "port": 8090,
+  "db": "/data/manager.db",
+  "services": [
+    {"id": "nas", "name": "PR4100", "backend": "s3guard", "host": "192.0.2.10", "port": 22, "user": "sshd", "key": "/config/key", "known_hosts": "/config/known_hosts"},
+    {"id": "unraid", "name": "Unraid", "backend": "helper", "host": "192.0.2.20", "port": 2222, "user": "s3h", "key": "/config/key", "known_hosts": "/config/known_hosts"}
+  ],
+  "auth": {"mode": "local", "allow_networks": ["192.0.2.0/24"]}
+}

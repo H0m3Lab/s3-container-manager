@@ -1,0 +1,83 @@
+# S3 object storage on Unraid: Versity (pinned) + s3helper (bucket/key jobs for S3 Container Manager, lock check).
+# Data: a ZFS dataset with a quota. Settings + state: another dataset (NOT inside the data dataset).
+# Paths/address come from .env (written by install.sh); defaults = a pool called "storage".
+# Start/stop in Unraid (Docker tab or `docker compose up -d` / `down` here). The manager cannot start or stop it.
+name: s3
+services:
+  versity:
+    image: docker.io/versity/versitygw@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158   # v1.12.0
+    container_name: s3-versity
+    restart: always            # Unraid stops containers with `docker stop` at shutdown; unless-stopped would keep them off after a reboot
+    user: "1500:1500"
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    memswap_limit: 1g
+    pids_limit: 512
+    stop_grace_period: 60s            # time to finish running uploads
+    env_file: ${S3_APPDATA:-/mnt/storage/appdata/s3}/config/root.env
+    command: [--quiet, --port, ":7070", --admin-port, ":7071", --iam-dir, /data/iam,
+              posix, --fsync, --versioning-dir, /data/versions, /data/objects]
+    ports: ["${S3_BIND:?set S3_BIND in .env}:${S3_PORT:-9000}:7070"]   # S3 for the LAN; the admin port 7071 is NOT published
+    volumes:                            # long syntax: a missing folder (pool not mounted) stops the start, nothing is created
+        - type: bind
+          source: "${S3_DATA:-/mnt/storage/s3}/objects"
+          target: /data/objects
+          bind:
+            create_host_path: false
+        - type: bind
+          source: "${S3_DATA:-/mnt/storage/s3}/versions"
+          target: /data/versions
+          bind:
+            create_host_path: false
+        - type: bind
+          source: "${S3_DATA:-/mnt/storage/s3}/iam"
+          target: /data/iam
+          bind:
+            create_host_path: false
+    networks: {s3net: {aliases: [versity]}}
+  helper:
+    image: s3helper:0.1.6-v1.12.0      # built from ./Dockerfile: docker build -t s3helper:0.1.6-v1.12.0 .
+    pull_policy: never
+    container_name: s3-helper
+    restart: always            # Unraid stops containers with `docker stop` at shutdown; unless-stopped would keep them off after a reboot
+    user: "1600:1600"
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 64
+    environment: {S3H_RELOCK_EVERY: "3600"}
+    # Healthy = its SSH door is listening (port 2222 = hex 08AE, state 0A = listening). Read from the kernel's list, so no
+    # connection is made and the sshd log stays clean. It does not say anything about Versity.
+    healthcheck:
+      test: ["CMD-SHELL", "cat /proc/net/tcp /proc/net/tcp6 | grep -q ':08AE [0-9A-F]*:0000 0A '"]
+      interval: 60s
+      timeout: 5s
+      start_period: 20s
+    ports: ["${S3_BIND:?set S3_BIND in .env}:${S3_SSH_PORT:-2222}:2222"]   # SSH for the manager only (authorized_keys from= the manager host)
+    volumes:
+        - type: bind
+          source: "${S3_APPDATA:-/mnt/storage/appdata/s3}/config"
+          target: /config
+          read_only: true
+          bind:
+            create_host_path: false
+        - type: bind
+          source: "${S3_APPDATA:-/mnt/storage/appdata/s3}/state"
+          target: /state
+          bind:
+            create_host_path: false
+        - type: bind
+          source: "${S3_DATA:-/mnt/storage/s3}/statfs"
+          target: /statfs
+          read_only: true
+          bind:
+            create_host_path: false
+    networks: [s3net]
+    depends_on: [versity]
+networks:
+  s3net: {driver: bridge, ipam: {config: [{subnet: 172.31.99.0/24}]}}

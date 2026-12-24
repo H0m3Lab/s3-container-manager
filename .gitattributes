@@ -1,0 +1,2 @@
+# Shell scripts and Python run on Linux/NAS hosts: always LF, also when checked out on Windows.
+* text=auto eol=lf

@@ -1,0 +1,24 @@
+# S3 Container Manager - example. Copy to docker-compose.yml (git-ignored) and fill in your own address and folders.
+# Home network only, built-in sign-in. If a reverse proxy sits in front, keep HSTS off and pin the subnet: manager.json
+# trusts the network gateway (here 172.28.0.1), which is how the proxy's calls arrive. That is fine for the built-in sign-in only.
+# For sign-in through the proxy (auth.mode proxy or both) the manager refuses the gateway: other containers arrive from it too. Then put
+# the proxy on this network, list its own address, and make it overwrite the identity header.
+services:
+  s3mgr:
+    image: s3mgr-manager:0.11.0      # docker build -t s3mgr-manager:0.11.0 manager
+    container_name: s3mgr
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    memswap_limit: 256m
+    pids_limit: 128
+    ports: ["<LAN address>:8095:8090"]
+    volumes:
+      - <appdata>/s3mgr/config:/config:ro
+      - <appdata>/s3mgr/data:/data
+    networks: [s3mgr]
+networks:
+  s3mgr: { ipam: { config: [ { subnet: 172.28.0.0/16, gateway: 172.28.0.1 } ] } }
