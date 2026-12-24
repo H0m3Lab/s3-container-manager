@@ -103,7 +103,7 @@ if [ "$CHECK" = 1 ]; then
   echo "would remove: containers: $(docker ps -a --filter label=s3guard.managed --format '{{.Names}}' | tr '\n' ' ') (S3 stopped first)"
   for i in s3guard-boot:local ${VGW:-} ${BASE:-}; do
     docker image inspect "$i" >/dev/null 2>&1 || { echo "image $i: not present"; continue; }
-    if in_use "$i"; then echo "image $i: in use by a non-s3guard container -> would be KEPT"; else echo "would remove: image $i"; fi
+    echo "would remove: image $i (kept if another container uses it)"
   done
   echo "would remove: $RT ($( [ -d "$RT" ] && echo present || echo absent)); manager key lines: $(kl)"
   echo "disk image: $IMG ($( [ -f "$IMG" ] && echo "present, $(du -k "$IMG" | cut -f1) KB allocated" || echo absent)); mount at $MNT: $(mnt_kind); loop devices: $(img_loopdev | tr '\n' ' ')"

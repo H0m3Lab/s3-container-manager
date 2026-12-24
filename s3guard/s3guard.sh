@@ -338,7 +338,7 @@ case "$VERB" in
            mm=''; if running; then p=$(D inspect -f '{{.State.Pid}}' "$NAME"); id=$(D inspect -f '{{.Id}}' "$NAME"); cg=$(awk -F: '$2=="memory" {print $3}' /proc/$p/cgroup 2>/dev/null)
              case "$cg" in *"$id"*) mm=$(awk '$1=="total_rss" {r=$2} $1=="total_shmem" {s=$2} $1=="total_cache" {c=$2} END {printf "mem_rss_mb=%d mem_shmem_mb=%d mem_cache_mb=%d", r/1048576, s/1048576, c/1048576}' /sys/fs/cgroup/memory$cg/memory.stat 2>/dev/null)
                mm="$mm under_oom=$(awk '$1=="under_oom" {print $2}' /sys/fs/cgroup/memory$cg/memory.oom_control 2>/dev/null)";; esac; fi
-           a=$(du -k "$IMG" 2>/dev/null | cut -f1); [ -n "$a" ] && [ "$a" -ge $((IMG_BYTES / 1024)) ] && al=yes || al=NO
+           a=$(du -k "$IMG" 2>/dev/null | cut -f1); ge "$a" $((IMG_BYTES / 1024)) && al=yes || al=NO
            d=$(img_loopdev); dc=n/a; [ -n "$d" ] && dc=$( [ "$(cat /sys/block/${d#/dev/}/queue/discard_max_bytes 2>/dev/null)" = 0 ] && echo off || echo ON)
            fl=none; [ -f "$FAULTF" ] && fl=$(cut -c1-160 "$FAULTF" | tr ' ' '_')
            sd=no; [ "$(cat "$SELF_DIR/shutting-down" 2>/dev/null)" = "$(cat /proc/sys/kernel/random/boot_id)" ] && sd=yes
@@ -418,7 +418,7 @@ case "$VERB" in
            say "OK key_id=$AK secret=$SK bucket=$ARG access=$ARG2 expires=$exp endpoint=http://$BIND_IP:$S3_PORT"; SK= ;;
   key-list) need_arg_none; running || fail "not running"; load_secrets; meta; now=$(date +%s)
            while IFS="$TAB" read -r k b a c e; do [ -n "$k" ] || continue
-             st=active; [ "$e" != 0 ] && [ "$e" -le "$now" ] && st=expired
+             st=active; [ "$e" != 0 ] && ge "$now" "$e" && st=expired
              say "key_id=$k bucket=$b access=$a created=$c expires=$e state=$st"; done < "$KT"
            # users the S3 engine has but the registry does not know (should not happen) are listed too
            admin list-users | awk 'NR>2 && $2=="user" {print $1}' | while read -r k; do grep -q "^$k$TAB" "$KT" || say "key_id=$k bucket=unknown access=unknown created=0 expires=0 state=unregistered"; done ;;

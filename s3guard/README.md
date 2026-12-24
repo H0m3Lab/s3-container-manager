@@ -20,7 +20,7 @@ sh nas-check.sh --fix    # optional: closes the folder weakness and saves the li
 
 It is normal that the SSH line says WEAK (and that the exit code is 1). The fix takes write rights off WD's app folders; it doesn't touch your shares. An app that saves
 settings in its own folder without being root may stop working. The undo lines put everything back: they are shown and saved in `/home/root`, which is empty after a reboot,
-so copy them to your computer. It has been tested on a copy of the folder layout, not on a real PR4100. A WD update, installing an app, or a reboot may put the old rights back, so run the check again after those. The SSH password can't be
+so copy them to your computer. On a real PR4100 (5.33) it changed four app folders and the volume folder, and Docker kept working. A WD update, installing an app, or a reboot may put the old rights back, so run the check again after those. The SSH password can't be
 turned off for good, because WD rewrites the setting at boot: use a long password that is used nowhere else, and never forward port 22.
 
 ## Install

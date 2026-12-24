@@ -13,7 +13,7 @@ old versions are kept, and every app gets its own key for its own bucket. s3mgr 
 The S3 server itself is [Versity S3 Gateway](https://github.com/versity/versitygw). s3mgr adds a web page with **Buckets**, **Application keys**
 and health, and a small helper on the storage side that decides what is allowed.
 
-> **Status: early.** It runs on the author's own servers and is tested on virtual machines. The newest PR4100 version (s3guard 0.7) has not run on a real PR4100 yet; versions up to 0.6 have. Nobody else has reported using it
+> **Status: early.** It runs on the author's own servers and is tested on virtual machines. s3guard 0.7 was upgraded, started, backed up to, restored from and stopped on a real PR4100 (My Cloud OS 5.33); a reboot with it was tried on a virtual machine only. Nobody else has reported using it
 > yet. Read [What it protects, and what it doesn't](#what-it-protects-and-what-it-doesnt) and keep a second copy of anything you can't lose.
 
 ## What you get

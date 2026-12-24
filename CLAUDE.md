@@ -11,7 +11,8 @@ manager/manager.py     page, accounts, sessions, watcher; talks SSH with a fixed
 manager/bucketcopy.py  optional read-only copy of buckets, in its own process (off)
 unraid/                S3 on Unraid: Versity + s3helper.py (forced SSH command, bucket/key verbs, lock check, key expiry), RUNBOOK.md
 s3guard/               S3 on a PR4100 (shell, runs as root on the NAS; README.md, nas-check.sh)
-                       limits: busybox ash, kernel 4.14, cgroup v1, no setsid/timeout//dev/stdin, /tmp noexec
+                       limits: busybox ash, kernel 4.14, cgroup v1, no setsid/timeout//dev/stdin, /tmp noexec,
+                       32-bit [ -ge ] (use ge() for sizes, bytes and dates)
 tests/                 test_manager.py, everything outside replaced by fakes
 ```
 Python standard library only. State: SQLite (`/data/manager.db`) and the helper's `/state/registry.json`.

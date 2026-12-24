@@ -376,6 +376,14 @@ case "$2 $5" in "GET uploads=") {uploads};; "GET object-lock=") echo 200; echo '
         good = self.read("s3sig.sh"); self.put("s3sig.sh", good.replace("\n", "\ncase $5 in *versions=*) sleep 3;; esac\n", 1))
         self.assertIn("checked=1 relocked=1 failed=0 left=0", self.run_verb("housekeeping self")[0])
 
+    def test_big_numbers_are_never_compared_with_the_32_bit_test_of_the_nas(self):
+        # the shell here counts in 64 bits, so this checks the logic and looks for the old pattern; the NAS itself was the proof
+        for f in ("install.sh", "s3guard.sh", "s3img.inc.sh", "s3sentinel.sh", "uninstall.sh"):
+            for line in open(f"{ROOT}/s3guard/{f}"):
+                self.assertNotRegex(line, r'\[ [^]]*(IMG_BYTES|_KB|\$lim|\$used|"\$e" -le)[^]]* -(ge|gt|le|lt) |\[ [^]]* -(ge|gt|le|lt) [^]]*(IMG_BYTES|_KB|\$lim)', f)
+        for a, b, want in (("19975759128", "2917034220", 0), ("2917034220", "19975759128", 1), ("5", "5", 0), ("", "5", 1), ("5", "", 1), ("x", "1", 1), ("08", "1", 1), ("9", "08", 1), ("0", "0", 0)):
+            r = subprocess.run(["sh", "-c", f'. {ROOT}/s3guard/s3img.inc.sh; ge "$1" "$2"', "t", a, b]); self.assertEqual(r.returncode, want, (a, b))
+
     def test_a_bucket_written_to_during_its_delete_stays(self):
         good = self.read("s3sig.sh"); self.put("s3sig.sh", good.replace("\n", f"\ncase \"$2 $5\" in \"GET max-keys=1&versions=\") if [ -e {self.D}/seen ]; then echo 200; echo '<Version>'; exit 0; fi; touch {self.D}/seen;; esac\n", 1))
         out, calls = self.run_verb("bucket-delete test-bucket")

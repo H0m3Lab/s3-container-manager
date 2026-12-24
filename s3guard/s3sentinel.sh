@@ -154,7 +154,7 @@ while :; do
       lim=$(cat "$c/memory.limit_in_bytes" 2>/dev/null)
       used=$(awk '$1=="total_rss" {r=$2} $1=="total_shmem" {s=$2} END {print r+s}' "$c/memory.stat" 2>/dev/null)
       if [ "${uo:-0}" = 1 ]; then hk_stop; lock 20 && { memory_stop "S3 blocked at its memory limit (under_oom) - killed; the kernel OOM killer was never invoked"; unlock; }
-      elif [ -n "$lim" ] && [ -n "$used" ] && [ "$used" -gt $((lim / 100 * ${MEM_STOP_PCT:-80})) ]; then
+      elif [ -n "$lim" ] && [ -n "$used" ] && ge "$used" $((lim / 100 * ${MEM_STOP_PCT:-80} + 1)); then
         hk_stop; lock 20 && { memory_stop "S3 non-reclaimable memory $((used / 1048576)) MB > ${MEM_STOP_PCT:-80}% of its limit - stopped before any OOM"; unlock; }
       fi
     fi
@@ -171,8 +171,8 @@ while :; do
   # space guarantee (every tick)
   if [ -f "$IMG" ]; then
     a=$(tmo 20 du -k "$IMG" 2>/dev/null | cut -f1)
-    if [ -n "$a" ] && [ "$a" -lt $((IMG_BYTES / 1024)) ] && lock 20; then
-      if $FALLOC -l "$IMG_BYTES" "$IMG" 2>/dev/null && [ "$(tmo 20 du -k "$IMG" 2>/dev/null | cut -f1)" -ge $((IMG_BYTES / 1024)) ]; then
+    if [ -n "$a" ] && ! ge "$a" $((IMG_BYTES / 1024)) && lock 20; then
+      if $FALLOC -l "$IMG_BYTES" "$IMG" 2>/dev/null && ge "$(tmo 20 du -k "$IMG" 2>/dev/null | cut -f1)" $((IMG_BYTES / 1024)); then
         ev "space reservation restored: image had $a KB allocated, re-reserved to $((IMG_BYTES / 1024)) KB"
       else fault "image lost allocation ($a KB) and re-reserving failed"; fi
       unlock

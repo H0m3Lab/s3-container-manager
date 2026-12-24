@@ -32,6 +32,7 @@ S3G_SH=${S3G_SH:-/bin/sh}
 RT=/usr/local/sbin/s3guard
 STORE_DIR=$VOLUME/s3guard; IMG=$STORE_DIR/s3data.img; MNT=$STORE_DIR/mnt
 HERE=$(cd "$(dirname "$0")" && pwd)
+. "$HERE/s3img.inc.sh"
 # Stops the install with a reason. Before section 3 nothing on the data volume has changed.
 no() { echo "REFUSING: $*"; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -96,7 +97,7 @@ fi
 awk -v m="$MNT" '$2==m {f=1} END {exit !f}' /proc/mounts && no "something is mounted at $MNT"
 set -- $(df -Pk "$VOLUME" | awk 'NR==2 {print $2, $4}'); VOL_KB=$1; FREE_KB=$2
 if [ "${ADOPT_IMAGE:-0}" = 1 ]; then NEED_KB=$((VOL_KB / 100 * RESERVE_PCT)); else NEED_KB=$((IMG_BYTES / 1024 + VOL_KB / 100 * RESERVE_PCT)); fi
-[ "$FREE_KB" -ge "$NEED_KB" ] || no "not enough free space: $FREE_KB KB free, need $NEED_KB KB (image + ${RESERVE_PCT}% reserve)"
+ge "$FREE_KB" "$NEED_KB" || no "not enough free space: $FREE_KB KB free, need $NEED_KB KB (image + ${RESERVE_PCT}% reserve)"
 echo "space: volume free ${FREE_KB} KB; image $((IMG_BYTES / 1024)) KB; after allocation $((FREE_KB - IMG_BYTES / 1024)) KB free (reserve ${RESERVE_PCT}% = $((VOL_KB / 100 * RESERVE_PCT)) KB)"
 DOCKER_SRC=$(readlink -f "$(command -v docker)")
 [ -x "$DOCKER_SRC" ] || no "docker CLI not found"
@@ -113,11 +114,10 @@ docker image inspect "$VGW_IMAGE" >/dev/null 2>&1 || docker pull -q "$VGW_IMAGE"
 echo "versity image present"
 
 # ---------- 3. dedicated disk image (first changes on the data volume) ----------
-. "$HERE/s3img.inc.sh"
 if [ "${ADOPT_IMAGE:-0}" = 1 ]; then
   echo "STEP: adopting $IMG"
   a=$(du -k "$IMG" | cut -f1)
-  if [ "$a" -lt $((IMG_BYTES / 1024)) ]; then $FALLOC -l "$IMG_BYTES" "$IMG" || no "re-reserving the image failed"; echo "space reservation restored ($a KB -> $(du -k "$IMG" | cut -f1) KB)"; fi
+  if ! ge "$a" $((IMG_BYTES / 1024)); then $FALLOC -l "$IMG_BYTES" "$IMG" || no "re-reserving the image failed"; echo "space reservation restored ($a KB -> $(du -k "$IMG" | cut -f1) KB)"; fi
   IMG_INO=$(ls -di "$IMG" | awk '{print $1}'); STORE_INO=$(ls -di "$STORE_DIR" | awk '{print $1}')
   FS_UUID=$(img_fs_state "$IMG" | cut -d'|' -f1); [ -n "$FS_UUID" ] || no "could not read the filesystem UUID"
   r=$(img_mount fs) || no "adopt test mount: $r"
@@ -137,7 +137,7 @@ mkdir "$MNT"; chmod 0000 "$MNT"
 $FALLOC -l "$IMG_BYTES" "$IMG" || no "fallocate failed"
 chmod 0600 "$IMG"
 A_KB=$(du -k "$IMG" | cut -f1)
-[ "$A_KB" -ge $((IMG_BYTES / 1024)) ] || no "image not fully allocated ($A_KB KB) - stopping"
+ge "$A_KB" $((IMG_BYTES / 1024)) || no "image not fully allocated ($A_KB KB) - stopping"
 echo "image allocated: $A_KB KB on disk (thick)"
 # formatting is allowed ONLY here: on the file this run just created (inode recorded right now)
 NEW_INO=$(ls -di "$IMG" | awk '{print $1}')
@@ -148,7 +148,7 @@ NEW_INO=$(ls -di "$IMG" | awk '{print $1}')
 #  handled by the s3guard flock, which the rollback also takes)
 $MKFS -t ext4 -F -q -L s3guard-data -m 0 -i 65536 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 "$IMG" || no "mkfs failed"
 A_KB=$(du -k "$IMG" | cut -f1)
-[ "$A_KB" -ge $((IMG_BYTES / 1024)) ] || no "image lost its allocation during format ($A_KB KB) - stopping"
+ge "$A_KB" $((IMG_BYTES / 1024)) || no "image lost its allocation during format ($A_KB KB) - stopping"
 [ "$(ls -di "$IMG" | awk '{print $1}')" = "$NEW_INO" ] || no "image inode changed during format"
 IMG_INO=$NEW_INO
 STORE_INO=$(ls -di "$STORE_DIR" | awk '{print $1}')

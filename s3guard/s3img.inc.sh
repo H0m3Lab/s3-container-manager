@@ -8,6 +8,9 @@
 # LOSETUP / E2STATE are the commands chosen by host capability detection at install (e.g. "losetup" or "busybox losetup";
 # "dumpe2fs -h" or "tune2fs -l"); nothing here assumes a particular NAS.
 
+# ge A B: true when A >= B, for sizes, bytes and dates. The [ of the PR4100 counts in 32 bits: above 2,147,483,647 its -ge/-lt/-gt are wrong,
+# while $(( )) is right. Anything that is not a plain whole number is "no" (08 would end the shell).
+ge() { case "$1$2" in *[!0-9]*) return 1;; esac; case "$1:$2" in :*|*:|0[0-9]*|*:0[0-9]*) return 1;; esac; [ $(($1 >= $2)) = 1 ]; }
 # bounded command: tmo SECONDS cmd args...  (pure shell - the PR4100 busybox has NO timeout and NO setsid applet). The watchdog is detached from the caller's stdout so $(...) never waits for it.
 tmo() { local s=$1 p w rc; shift
   "$@" & p=$!
@@ -73,7 +76,7 @@ img_file_ok() {
   [ "$5" = "$IMG_BYTES" ] || { echo "image size $5 bytes, expected $IMG_BYTES"; return 1; }
   [ "$(img_inode "$IMG")" = "$IMG_INO" ] || { echo "image file was replaced (inode changed)"; return 1; }
   a=$(tmo 20 du -k "$IMG" 2>/dev/null | cut -f1)
-  [ -n "$a" ] && [ "$a" -ge $((IMG_BYTES / 1024)) ] || { echo "image is not fully allocated on disk (${a:-?} KB of $((IMG_BYTES / 1024)) KB)"; return 1; }
+  [ -n "$a" ] && ge "$a" $((IMG_BYTES / 1024)) || { echo "image is not fully allocated on disk (${a:-?} KB of $((IMG_BYTES / 1024)) KB)"; return 1; }
   [ -d "$MNT" ] && [ ! -L "$MNT" ] || { echo "mount point $MNT missing or a symlink"; return 1; }
   return 0
 }

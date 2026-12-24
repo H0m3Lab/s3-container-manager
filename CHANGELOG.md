@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.11.0 (unreleased)
+## [0.11.0] - 2026-12-23
 
-First public version. s3guard 0.7.0 has been tested on a virtual machine built like a PR4100; earlier versions ran on a real one.
- Manager 0.11.0, s3guard 0.7.0 (PR4100), s3helper 0.1.6 (Unraid), Versity 1.12.0.
+First public version. s3guard 0.7.0 was tested on a virtual machine built like a PR4100 and on a real one (the reboot and power cuts on the virtual one only).
+Manager 0.11.0, s3guard 0.7.0 (PR4100), s3helper 0.1.6 (Unraid), Versity 1.12.0.
 
 ### s3guard 0.7.0 (PR4100)
 - Lock check, like on Unraid: the NAS checks that every version has the lock of its bucket, soon after a start and every hour. It works without the manager, and Overview shows the result.
@@ -15,7 +15,8 @@ First public version. s3guard 0.7.0 has been tested on a virtual machine built l
 - No new key for a bucket whose real lock is missing or differs.
 - `S3_PORT` can be chosen. S3 gets 60 seconds to stop instead of 30.
 - `nas-check.sh` finds, and can close, the PR4100 folder weakness that gives root at boot.
-- Uninstall no longer reports a failure when another container uses the same Versity image.
+- `uninstall.sh --check` no longer calls s3guard's own containers foreign. Uninstall no longer reports a failure when another container uses the same Versity image.
+- The PR4100's shell compares numbers above 2,147,483,647 wrongly. The installer could refuse a volume with plenty of free space; images above 2 TB and memory limits of 2 GB and more were affected too, and from 2028 the key list would have been. Fixed for all sizes, bytes and key dates.
 - Removed the test-only clock switch.
 
 ### Manager 0.11.0
